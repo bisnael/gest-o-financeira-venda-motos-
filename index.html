@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#141210" />
+  <title>Rairon Motos — Compra, Venda & Contabilidade</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Syne"', 'sans-serif'],
+          },
+          colors: {
+            oficina: {
+              bg: '#141210',
+              surface: '#1d1916',
+              surface2: '#26211d',
+              border: '#352e28',
+              amber: '#e08a1e',
+              amberSoft: 'rgba(224, 138, 30, 0.14)',
+              ink: '#f5f0e8',
+              muted: '#9e9386',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #141210;
+      color: #f5f0e8;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-marca { font-family: 'Syne', sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .safe-main { padding-bottom: 5.5rem; }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+  <!-- TOPO -->
+  <header class="sticky top-0 z-30 bg-[#141210]/95 backdrop-blur-md border-b border-oficina-border px-4 py-2.5">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-oficina-surface2 border border-oficina-amber/40 flex items-center justify-center shrink-0 overflow-hidden">
+          <svg id="defaultLogoSvg" viewBox="0 0 48 48" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 13L24 6L40 13V25C40 34.5 33.2 41.2 24 44C14.8 41.2 8 34.5 8 25V13Z" stroke="#e08a1e" stroke-width="2.4" fill="#141210"/>
+            <path d="M15 31V17H22.5C25.8 17 27.8 18.8 27.8 21.5C27.8 23.7 26.4 25.2 24.2 25.7L28.2 31H24.6L21 26H18.2V31H15ZM18.2 23.4H22.1C23.8 23.4 24.7 22.7 24.7 21.5C24.7 20.3 23.8 19.6 22.1 19.6H18.2V23.4Z" fill="#f5f0e8"/>
+            <path d="M29.5 31L31.2 18.5L34.5 25.5L38 18.5L39.5 31" stroke="#e08a1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <img id="customLogoImg" alt="Logo Rairon Motos" class="hidden w-full h-full object-cover" />
+        </div>
+
+        <div class="min-w-0">
+          <span id="storeTitleText" class="font-marca font-extrabold text-sm sm:text-base tracking-tight text-oficina-ink truncate block">RAIRON MOTOS</span>
+          <p class="text-[11px] text-oficina-muted truncate">Compra & venda</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <input type="month" id="periodFilter" onchange="renderAll()"
+          class="bg-oficina-surface border border-oficina-border rounded-lg px-2 py-1.5 text-xs text-oficina-ink focus:outline-none focus:border-oficina-amber" />
+        <button onclick="clearPeriod()" class="px-2 py-1.5 rounded-lg bg-oficina-surface border border-oficina-border text-[11px] font-semibold text-oficina-muted active:scale-95">
+          Tudo
+        </button>
+        <button onclick="openCfg()" title="Configurações" class="p-1.5 rounded-lg bg-oficina-surface border border-oficina-border text-oficina-muted active:scale-95">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 safe-main space-y-4">
+
+    <!-- COBRANÇA AUTOMÁTICA APENAS NO DIA 20 (VALOR OCULTO NA CONFIG: R$ 20,00) -->
+    <div id="billingAlert" class="hidden bg-oficina-surface border border-oficina-amber/60 rounded-2xl p-3.5 space-y-2.5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <p id="billTitle" class="text-xs font-bold text-oficina-amber">Vencimento hoje (Dia 20) — R$ 20,00</p>
+          <p id="billDesc" class="text-xs text-oficina-muted mt-0.5">Pagamento automático do sistema referente ao dia 20.</p>
+        </div>
+        <button onclick="markDay20Paid()"
+          class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold shrink-0">
+          Marcar Pago
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 bg-oficina-bg border border-oficina-border rounded-xl px-3 py-2">
+        <div class="min-w-0">
+          <span class="text-[10px] uppercase text-oficina-muted block">Chave PIX</span>
+          <span class="font-mono text-xs font-bold text-oficina-ink select-all">11005395497</span>
+        </div>
+        <button onclick="copyPix()" id="copyPixBtn"
+          class="px-3 py-1.5 rounded-lg bg-oficina-amber text-[#141210] text-xs font-bold shrink-0 active:scale-95">
+          Copiar PIX
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== RESUMO ==================== -->
+    <section id="sec-resumo" class="sec-pane space-y-4">
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="openMotoModal('EM_ESTOQUE')" class="flex items-center justify-center gap-1.5 py-3 px-2.5 rounded-xl bg-oficina-amber text-[#141210] font-bold text-xs active:scale-[0.98]">
+          <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+          Comprar
+        </button>
+        <button onclick="openSaleModal()" class="flex items-center justify-center gap-1.5 py-3 px-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs active:scale-[0.98]">
+          <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i>
+          Vender
+        </button>
+        <button onclick="openExpModal()" class="flex items-center justify-center gap-1.5 py-3 px-2.5 rounded-xl bg-oficina-surface2 border border-oficina-border text-oficina-ink font-semibold text-xs active:scale-[0.98]">
+          <i data-lucide="receipt" class="w-4 h-4 text-rose-400"></i>
+          Gasto
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="bg-oficina-surface border border-oficina-border rounded-2xl p-3.5">
+          <span class="text-[11px] text-oficina-muted block">Vendas</span>
+          <div id="kRev" class="text-lg font-extrabold text-oficina-ink tabular-nums mt-0.5">R$ 0,00</div>
+          <span id="kSold" class="text-[11px] text-oficina-muted">0 motos vendidas</span>
+        </div>
+
+        <div class="bg-oficina-surface border border-oficina-border rounded-2xl p-3.5">
+          <span class="text-[11px] text-oficina-muted block">Lucro Bruto</span>
+          <div id="kGross" class="text-lg font-extrabold text-emerald-400 tabular-nums mt-0.5">R$ 0,00</div>
+          <span id="kGrossPct" class="text-[11px] text-oficina-muted">Margem 0,0%</span>
+        </div>
+
+        <div class="bg-oficina-surface border border-oficina-border rounded-2xl p-3.5">
+          <span class="text-[11px] text-oficina-muted block">Gastos da Loja</span>
+          <div id="kExp" class="text-lg font-extrabold text-rose-400 tabular-nums mt-0.5">R$ 0,00</div>
+          <span class="text-[11px] text-oficina-muted">Despesas lançadas</span>
+        </div>
+
+        <div class="bg-oficina-surface border border-oficina-border rounded-2xl p-3.5">
+          <span class="text-[11px] text-oficina-muted block">Lucro Líquido</span>
+          <div id="kNet" class="text-lg font-extrabold tabular-nums mt-0.5">R$ 0,00</div>
+          <span id="kNetPct" class="text-[11px] text-oficina-muted">Resultado real</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="bg-oficina-surface2/80 border border-oficina-border rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <span class="text-[11px] text-oficina-muted block">Estoque (Custo)</span>
+            <span id="kStock" class="text-sm font-bold text-oficina-amber tabular-nums">R$ 0,00</span>
+          </div>
+          <span id="kStockN" class="text-xs font-bold px-2 py-0.5 rounded-md bg-oficina-amberSoft text-oficina-amber">0</span>
+        </div>
+
+        <div class="bg-oficina-surface2/80 border border-oficina-border rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <span class="text-[11px] text-oficina-muted block">Saldo em Caixa</span>
+            <span id="kCash" class="text-sm font-bold text-oficina-ink tabular-nums">R$ 0,00</span>
+          </div>
+          <i data-lucide="wallet" class="w-4 h-4 text-oficina-muted"></i>
+        </div>
+      </div>
+
+      <div class="bg-oficina-surface border border-oficina-border rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-bold text-xs uppercase tracking-wider text-oficina-muted">Últimas Compras & Vendas</h2>
+          <button onclick="switchTab('vendas')" class="text-xs font-semibold text-emerald-400">Ver vendas</button>
+        </div>
+        <div id="recentMotos" class="divide-y divide-oficina-border/70"></div>
+      </div>
+
+      <div class="bg-oficina-surface border border-oficina-border rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-bold text-xs uppercase tracking-wider text-oficina-muted">Últimos Gastos</h2>
+          <button onclick="switchTab('gastos')" class="text-xs font-semibold text-oficina-amber">Ver todos</button>
+        </div>
+        <div id="recentExps" class="divide-y divide-oficina-border/70"></div>
+      </div>
+    </section>
+
+    <!-- ==================== COMPRAS / ESTOQUE ==================== -->
+    <section id="sec-compras" class="sec-pane hidden space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex gap-1.5">
+          <button onclick="setCF('ALL')" data-cf="ALL" class="cf px-3 py-1.5 rounded-xl text-xs font-bold bg-oficina-amber text-[#141210]">Todas</button>
+          <button onclick="setCF('EM_ESTOQUE')" data-cf="EM_ESTOQUE" class="cf px-3 py-1.5 rounded-xl text-xs font-semibold bg-oficina-surface text-oficina-muted border border-oficina-border">Em Estoque</button>
+        </div>
+        <button onclick="openMotoModal('EM_ESTOQUE')" class="px-3 py-1.5 rounded-xl bg-oficina-amber text-[#141210] text-xs font-bold flex items-center gap-1">
+          <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[2.5]"></i> Comprar Moto
+        </button>
+      </div>
+
+      <input type="text" id="cSearch" oninput="renderCompras()" placeholder="Buscar modelo ou placa..."
+        class="w-full bg-oficina-surface border border-oficina-border rounded-xl px-3.5 py-2.5 text-sm text-oficina-ink placeholder:text-oficina-muted focus:outline-none focus:border-oficina-amber" />
+
+      <div id="comprasList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== VENDAS ==================== -->
+    <section id="sec-vendas" class="sec-pane hidden space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] text-oficina-muted block">Total Vendido</span>
+          <span id="vTotalTxt" class="text-base font-extrabold text-emerald-400 tabular-nums">R$ 0,00</span>
+        </div>
+        <button onclick="openSaleModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i> Nova Venda
+        </button>
+      </div>
+
+      <input type="text" id="vSearch" oninput="renderVendas()" placeholder="Buscar moto vendida, placa ou comprador..."
+        class="w-full bg-oficina-surface border border-oficina-border rounded-xl px-3.5 py-2.5 text-sm text-oficina-ink placeholder:text-oficina-muted focus:outline-none focus:border-oficina-amber" />
+
+      <div id="vendasList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== GASTOS ==================== -->
+    <section id="sec-gastos" class="sec-pane hidden space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <select id="eFilterCat" onchange="renderExps()" class="bg-oficina-surface border border-oficina-border rounded-xl px-3 py-2 text-xs text-oficina-ink flex-1">
+          <option value="ALL">Todas categorias</option>
+          <option value="Aluguel & Contas">Aluguel & Contas</option>
+          <option value="Equipe & Comissão">Equipe & Comissão</option>
+          <option value="Oficina / Peças">Oficina / Peças</option>
+          <option value="Marketing">Marketing</option>
+          <option value="Impostos & Taxas">Impostos & Taxas</option>
+          <option value="Outros">Outros</option>
+        </select>
+        <button onclick="openExpModal()" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold flex items-center gap-1 shrink-0">
+          <i data-lucide="plus" class="w-4 h-4"></i> Gasto
+        </button>
+      </div>
+
+      <div id="expsList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== DRE & BACKUP ==================== -->
+    <section id="sec-dre" class="sec-pane hidden space-y-4">
+      <div class="bg-oficina-surface border border-oficina-border rounded-2xl p-4 space-y-2 text-sm">
+        <h2 class="font-bold text-xs uppercase tracking-wider text-oficina-muted pb-2 border-b border-oficina-border">Demonstrativo Contábil (DRE)</h2>
+        <div id="dreBody" class="space-y-2 pt-1"></div>
+      </div>
+
+      <div class="bg-oficina-surface border border-oficina-border rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-xs uppercase tracking-wider text-oficina-muted">Backup Automático</h2>
+          <span class="text-[11px] text-emerald-400 font-semibold">Ativo</span>
+        </div>
+        <p id="dbStat" class="text-xs text-oficina-muted"></p>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportJson()" class="px-3.5 py-2 rounded-xl bg-oficina-amber text-[#141210] text-xs font-bold">Baixar Backup (.JSON)</button>
+          <label class="px-3.5 py-2 rounded-xl bg-oficina-surface2 border border-oficina-border text-oficina-ink text-xs font-semibold cursor-pointer">
+            Restaurar Backup
+            <input type="file" accept=".json" onchange="importJson(event)" class="hidden" />
+          </label>
+          <button onclick="loadSample()" class="px-3.5 py-2 rounded-xl bg-oficina-surface2 border border-oficina-border text-oficina-ink text-xs font-semibold">Dados Exemplo</button>
+          <button onclick="clearAllData()" class="px-3.5 py-2 rounded-xl bg-rose-950/80 border border-rose-800/70 text-rose-200 text-xs font-semibold">Zerar Dados</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RODAPÉ: APENAS BOTÃO SUPORTE + BISNACODE DISCRETO -->
+    <footer class="pt-4 mt-4 border-t border-oficina-border/70 flex flex-col items-center gap-3">
+      <a href="https://wa.me/5583996364633" target="_blank" rel="noopener noreferrer"
+         class="w-full py-2.5 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center justify-center gap-2 transition active:scale-[0.99]">
+        <i data-lucide="message-circle" class="w-4 h-4 text-emerald-400"></i>
+        Suporte WhatsApp
+      </a>
+
+      <div class="inline-flex items-center gap-1.5 text-oficina-muted/70 select-none">
+        <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M8.5 12.2l2.3 2.3 4.8-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="font-marca text-[10px] font-bold tracking-widest uppercase">BisnaCode</span>
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- BARRA INFERIOR -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#141210]/95 backdrop-blur-md border-t border-oficina-border grid grid-cols-5 py-1.5 px-1">
+    <button data-tab="resumo" onclick="switchTab('resumo')" class="bnav flex flex-col items-center py-1 rounded-lg text-oficina-amber">
+      <i data-lucide="home" class="w-4 h-4"></i>
+      <span class="text-[10px] font-bold mt-0.5">Resumo</span>
+    </button>
+    <button data-tab="compras" onclick="switchTab('compras')" class="bnav flex flex-col items-center py-1 rounded-lg text-oficina-muted">
+      <i data-lucide="bike" class="w-4 h-4"></i>
+      <span class="text-[10px] font-medium mt-0.5">Compras</span>
+    </button>
+    <button data-tab="vendas" onclick="switchTab('vendas')" class="bnav flex flex-col items-center py-1 rounded-lg text-oficina-muted">
+      <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i>
+      <span class="text-[10px] font-medium mt-0.5">Vendas</span>
+    </button>
+    <button data-tab="gastos" onclick="switchTab('gastos')" class="bnav flex flex-col items-center py-1 rounded-lg text-oficina-muted">
+      <i data-lucide="receipt" class="w-4 h-4"></i>
+      <span class="text-[10px] font-medium mt-0.5">Gastos</span>
+    </button>
+    <button data-tab="dre" onclick="switchTab('dre')" class="bnav flex flex-col items-center py-1 rounded-lg text-oficina-muted">
+      <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+      <span class="text-[10px] font-medium mt-0.5">DRE</span>
+    </button>
+  </nav>
+
+  <!-- MODAL COMPRA / EDIÇÃO DE MOTO -->
+  <div id="motoModal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-end justify-center">
+    <div class="bg-oficina-surface border-t border-oficina-border rounded-t-3xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 space-y-3.5">
+      <div class="flex items-center justify-between border-b border-oficina-border pb-3">
+        <h3 id="mTitle" class="font-bold text-base text-oficina-ink">Compra de Moto</h3>
+        <button onclick="closeMotoModal()" class="text-oficina-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="mForm" onsubmit="saveMoto(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="mId" />
+        <input type="hidden" id="mStatus" value="EM_ESTOQUE" />
+        <div>
+          <label class="block text-xs text-oficina-muted mb-1">Modelo / Ano *</label>
+          <input type="text" id="mModel" required placeholder="Ex: CG 160 Titan 2023"
+            class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-oficina-muted mb-1">Placa</label>
+            <input type="text" id="mPlate" placeholder="ABC-1D23"
+              class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs text-oficina-muted mb-1">Data da Compra</label>
+            <input type="date" id="mBuyDt" required class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 bg-oficina-bg/70 p-3 rounded-xl border border-oficina-border">
+          <div>
+            <label class="block text-[11px] text-oficina-muted mb-1">Valor Compra *</label>
+            <input type="number" step="0.01" min="0" id="mBuy" required oninput="prevM()"
+              class="w-full bg-oficina-surface border border-oficina-border rounded-lg px-2 py-1.5 text-oficina-ink tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-oficina-muted mb-1">Oficina</label>
+            <input type="number" step="0.01" min="0" id="mRep" value="0" oninput="prevM()"
+              class="w-full bg-oficina-surface border border-oficina-border rounded-lg px-2 py-1.5 text-oficina-ink tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-oficina-muted mb-1">Doc/Frete</label>
+            <input type="number" step="0.01" min="0" id="mDoc" value="0" oninput="prevM()"
+              class="w-full bg-oficina-surface border border-oficina-border rounded-lg px-2 py-1.5 text-oficina-ink tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-oficina-muted mb-1">Preço Pretendido de Venda (R$)</label>
+          <input type="number" step="0.01" min="0" id="mAskSale" value="0" oninput="prevM()"
+            class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink tabular-nums" />
+        </div>
+        <div class="flex justify-between text-xs px-1 tabular-nums">
+          <span id="mCostTxt" class="text-oficina-amber font-semibold">Custo: R$ 0,00</span>
+          <span id="mProfTxt" class="text-emerald-400 font-semibold">Lucro Previsto: R$ 0,00</span>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeMotoModal()" class="flex-1 py-2.5 rounded-xl bg-oficina-surface2 text-oficina-muted font-semibold">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-oficina-amber text-[#141210] font-bold">Salvar Compra</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL VENDA DE MOTO -->
+  <div id="saleModal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-end justify-center">
+    <div class="bg-oficina-surface border-t border-oficina-border rounded-t-3xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 space-y-3.5">
+      <div class="flex items-center justify-between border-b border-oficina-border pb-3">
+        <h3 class="font-bold text-base text-oficina-ink">Registrar Venda</h3>
+        <button onclick="closeSaleModal()" class="text-oficina-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="sForm" onsubmit="saveSale(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-oficina-muted mb-1">Moto em Estoque (ou digite nova)</label>
+          <select id="sStockSelect" onchange="onStockPick()"
+            class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink">
+            <option value="">-- Selecionar moto do estoque --</option>
+          </select>
+        </div>
+        <input type="hidden" id="sEditId" />
+        <div>
+          <label class="block text-xs text-oficina-muted mb-1">Modelo / Ano *</label>
+          <input type="text" id="sModel" required placeholder="Ex: Factor 150 UBS 2022"
+            class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-oficina-muted mb-1">Custo Total da Moto (R$) *</label>
+            <input type="number" step="0.01" min="0" id="sCost" required oninput="prevS()"
+              class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs text-oficina-muted mb-1">Valor Final da Venda (R$) *</label>
+            <input type="number" step="0.01" min="0.01" id="sSale" required oninput="prevS()"
+              class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink tabular-nums" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-oficina-muted mb-1">Data da Venda *</label>
+            <input type="date" id="sDt" required class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink" />
+          </div>
+          <div>
+            <label class="block text-xs text-oficina-muted mb-1">Comprador / Pagamento</label>
+            <input type="text" id="sBuyer" placeholder="Nome ou PIX"
+              class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink" />
+          </div>
+        </div>
+        <div class="bg-oficina-bg/80 border border-oficina-border rounded-xl px-3 py-2 flex justify-between items-center text-xs tabular-nums">
+          <span class="text-oficina-muted">Lucro da Venda:</span>
+          <span id="sProfitTxt" class="font-bold text-emerald-400">R$ 0,00 (0,0%)</span>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeSaleModal()" class="flex-1 py-2.5 rounded-xl bg-oficina-surface2 text-oficina-muted font-semibold">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold">Confirmar Venda</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL GASTO -->
+  <div id="expModal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-end justify-center">
+    <div class="bg-oficina-surface border-t border-oficina-border rounded-t-3xl w-full max-w-lg p-5 space-y-3.5">
+      <div class="flex items-center justify-between border-b border-oficina-border pb-3">
+        <h3 class="font-bold text-base text-oficina-ink">Lançar Gasto</h3>
+        <button onclick="closeExpModal()" class="text-oficina-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="eForm" onsubmit="saveExp(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-oficina-muted mb-1">Descrição *</label>
+          <input type="text" id="eDesc" required placeholder="Ex: Aluguel, energia, comissão..."
+            class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-oficina-muted mb-1">Valor (R$) *</label>
+            <input type="number" step="0.01" min="0.01" id="eAmt" required
+              class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs text-oficina-muted mb-1">Data *</label>
+            <input type="date" id="eDt" required class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-oficina-muted mb-1">Categoria</label>
+            <select id="eCat" class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink">
+              <option value="Aluguel & Contas">Aluguel & Contas</option>
+              <option value="Equipe & Comissão">Equipe & Comissão</option>
+              <option value="Oficina / Peças">Oficina / Peças</option>
+              <option value="Marketing">Marketing</option>
+              <option value="Impostos & Taxas">Impostos & Taxas</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-oficina-muted mb-1">Tipo</label>
+            <select id="eType" class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink">
+              <option value="FIXA">Fixa</option>
+              <option value="VARIAVEL">Variável</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeExpModal()" class="flex-1 py-2.5 rounded-xl bg-oficina-surface2 text-oficina-muted font-semibold">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold">Salvar Gasto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIGURAÇÕES (SEM MENSALIDADE OU VALOR VISÍVEL) -->
+  <div id="cfgModal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-end justify-center">
+    <div class="bg-oficina-surface border-t border-oficina-border rounded-t-3xl w-full max-w-lg p-5 space-y-3.5">
+      <div class="flex items-center justify-between border-b border-oficina-border pb-3">
+        <h3 class="font-bold text-base text-oficina-ink">Configurações — RAIRON MOTOS</h3>
+        <button onclick="closeCfg()" class="text-oficina-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveCfg(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-oficina-muted mb-1">Nome da Loja</label>
+          <input type="text" id="cfgName" class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink" />
+        </div>
+        <div>
+          <label class="block text-xs text-oficina-muted mb-1">Logo da Loja (Imagem opcional)</label>
+          <div class="flex items-center gap-2">
+            <label class="px-3 py-2 rounded-xl bg-oficina-surface2 border border-oficina-border text-xs font-semibold text-oficina-ink cursor-pointer">
+              Escolher foto
+              <input type="file" accept="image/*" onchange="uploadLogo(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="resetLogo()" class="px-3 py-2 rounded-xl bg-oficina-bg border border-oficina-border text-xs text-oficina-muted">Usar padrão</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-oficina-muted mb-1">Saldo Inicial de Caixa (R$)</label>
+          <input type="number" step="0.01" id="cfgInit" class="w-full bg-oficina-surface2 border border-oficina-border rounded-xl px-3 py-2 text-oficina-ink tabular-nums" />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeCfg()" class="flex-1 py-2.5 rounded-xl bg-oficina-surface2 text-oficina-muted font-semibold">Fechar</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-oficina-amber text-[#141210] font-bold">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const KEY = 'rairon_motos_v3';
+    const PIX_KEY = '11005395497';
+    const SYSTEM_FEE_20 = 20.00; // Fixo oculto: R$ 20,00 apenas no dia 20
+
+    const baseDB = () => ({
+      cfg: { name: 'RAIRON MOTOS', initCash: 0, logoData: '', paidCycles: [] },
+      motos: [],
+      expenses: []
+    });
+
+    let db = loadDB();
+    let pane = 'resumo';
+    let cf = 'ALL';
+
+    function loadDB() {
+      try {
+        const r = localStorage.getItem(KEY);
+        if (!r) return baseDB();
+        const d = JSON.parse(r);
+        const merged = { ...baseDB(), ...d, cfg: { ...baseDB().cfg, ...(d.cfg || {}) } };
+        if (!merged.cfg.name || /rairam/i.test(merged.cfg.name)) {
+          merged.cfg.name = 'RAIRON MOTOS';
+        }
+        return merged;
+      } catch {
+        return baseDB();
+      }
+    }
+
+    function saveDB() {
+      localStorage.setItem(KEY, JSON.stringify(db));
+    }
+
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const brl = v => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const dt = d => d && d.includes('-') ? d.split('-').reverse().join('/') : (d || '-');
+    const ym = d => (d || '').slice(0, 7);
+    const per = () => document.getElementById('periodFilter').value || '';
+    const okPer = (d, p) => !p || ym(d) === p;
+    const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+    function clearPeriod() {
+      document.getElementById('periodFilter').value = '';
+      renderAll();
+    }
+
+    const costOf = m => (Number(m.buy) || 0) + (Number(m.rep) || 0) + (Number(m.doc) || 0);
+    const profOf = m => (Number(m.sale) || 0) - costOf(m);
+
+    // =========================================================================
+    // COBRANÇA APENAS NO DIA 20 DE CADA MÊS (VALOR OCULTO: R$ 20,00)
+    // =========================================================================
+    function renderBillingAlert() {
+      const box = document.getElementById('billingAlert');
+      const now = new Date();
+      const day = now.getDate();
+      const cycleKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const isPaid = Array.isArray(db.cfg.paidCycles) && db.cfg.paidCycles.includes(cycleKey);
+
+      if (day === 20 && !isPaid) {
+        box.classList.remove('hidden');
+        document.getElementById('billTitle').textContent = `Cobrança do Sistema — Dia 20 (${brl(SYSTEM_FEE_20)})`;
+        document.getElementById('billDesc').textContent = `Vencimento hoje (${dt(now.toISOString().slice(0, 10))}). Chave PIX: ${PIX_KEY}`;
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function markDay20Paid() {
+      const now = new Date();
+      const cycleKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      if (!Array.isArray(db.cfg.paidCycles)) db.cfg.paidCycles = [];
+      if (!db.cfg.paidCycles.includes(cycleKey)) {
+        db.cfg.paidCycles.push(cycleKey);
+      }
+      saveDB();
+      renderBillingAlert();
+    }
+
+    function copyPix() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(PIX_KEY).catch(() => {});
+      }
+      const btn = document.getElementById('copyPixBtn');
+      btn.textContent = 'Copiado!';
+      setTimeout(() => { btn.textContent = 'Copiar PIX'; }, 1500);
+    }
+
+    // =========================================================================
+    // IDENTIDADE & CÁLCULOS CONTÁBEIS
+    // =========================================================================
+    function applyBrand() {
+      const cleanName = (db.cfg.name && !/rairam/i.test(db.cfg.name)) ? db.cfg.name : 'RAIRON MOTOS';
+      document.getElementById('storeTitleText').textContent = cleanName;
+
+      const img = document.getElementById('customLogoImg');
+      const svg = document.getElementById('defaultLogoSvg');
+      if (db.cfg.logoData) {
+        img.src = db.cfg.logoData;
+        img.classList.remove('hidden');
+        svg.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+        svg.classList.remove('hidden');
+      }
+    }
+
+    function compute(p) {
+      const sold = db.motos.filter(m => m.status === 'VENDIDA' && okPer(m.saleDt || m.buyDt, p));
+      const rev = sold.reduce((s, m) => s + (Number(m.sale) || 0), 0);
+      const cmv = sold.reduce((s, m) => s + costOf(m), 0);
+      const gross = rev - cmv;
+
+      const stock = db.motos.filter(m => m.status !== 'VENDIDA');
+      const stockCost = stock.reduce((s, m) => s + costOf(m), 0);
+
+      const exps = db.expenses.filter(e => okPer(e.dt, p));
+      const expTot = exps.reduce((s, e) => s + (Number(e.amt) || 0), 0);
+      const expFix = exps.filter(e => e.type === 'FIXA').reduce((s, e) => s + (Number(e.amt) || 0), 0);
+      const expVar = exps.filter(e => e.type === 'VARIAVEL').reduce((s, e) => s + (Number(e.amt) || 0), 0);
+      const net = gross - expTot;
+
+      const moves = [];
+      db.motos.filter(m => m.status === 'VENDIDA' && (Number(m.sale) || 0) > 0).forEach(m => {
+        moves.push({ dt: m.saleDt || m.buyDt, type: 'ENTRADA', amt: Number(m.sale) || 0 });
+      });
+      db.motos.forEach(m => {
+        const c = costOf(m);
+        if (c > 0) moves.push({ dt: m.buyDt, type: 'SAIDA', amt: c });
+      });
+      db.expenses.forEach(e => {
+        moves.push({ dt: e.dt, type: 'SAIDA', amt: Number(e.amt) || 0 });
+      });
+      moves.sort((a, b) => (a.dt || '').localeCompare(b.dt || ''));
+
+      let bal = Number(db.cfg.initCash) || 0;
+      moves.forEach(x => { bal += x.type === 'ENTRADA' ? x.amt : -x.amt; });
+
+      return { sold, rev, cmv, gross, stock, stockCost, exps, expTot, expFix, expVar, net, bal };
+    }
+
+    function switchTab(t) {
+      pane = t;
+      document.querySelectorAll('.sec-pane').forEach(s => s.classList.add('hidden'));
+      document.getElementById('sec-' + t).classList.remove('hidden');
+      document.querySelectorAll('.bnav').forEach(b => {
+        b.className = b.dataset.tab === t
+          ? 'bnav flex flex-col items-center py-1 rounded-lg text-oficina-amber'
+          : 'bnav flex flex-col items-center py-1 rounded-lg text-oficina-muted';
+      });
+      renderAll();
+    }
+
+    function renderAll() {
+      applyBrand();
+      renderBillingAlert();
+      const p = per();
+      const a = compute(p);
+      if (pane === 'resumo') renderResumo(a);
+      if (pane === 'compras') renderCompras();
+      if (pane === 'vendas') renderVendas(a);
+      if (pane === 'gastos') renderExps();
+      if (pane === 'dre') renderDre(a, p);
+      lucide.createIcons();
+    }
+
+    function renderResumo(a) {
+      document.getElementById('kRev').textContent = brl(a.rev);
+      document.getElementById('kSold').textContent = `${a.sold.length} vendida(s)`;
+      document.getElementById('kGross').textContent = brl(a.gross);
+      document.getElementById('kGrossPct').textContent = `Margem ${a.rev > 0 ? ((a.gross / a.rev) * 100).toFixed(1) : '0,0'}%`;
+      document.getElementById('kExp').textContent = brl(a.expTot);
+      const ne = document.getElementById('kNet');
+      ne.textContent = brl(a.net);
+      ne.className = `text-lg font-extrabold tabular-nums mt-0.5 ${a.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('kNetPct').textContent = `Margem ${a.rev > 0 ? ((a.net / a.rev) * 100).toFixed(1) : '0,0'}%`;
+      document.getElementById('kStock').textContent = brl(a.stockCost);
+      document.getElementById('kStockN').textContent = `${a.stock.length}`;
+      document.getElementById('kCash').textContent = brl(a.bal);
+
+      const rm = document.getElementById('recentMotos');
+      const lm = db.motos.slice(0, 3);
+      rm.innerHTML = lm.length ? lm.map(m => `
+        <div class="py-2 flex items-center justify-between gap-2 text-sm">
+          <div class="min-w-0">
+            <p class="font-semibold text-oficina-ink truncate">${esc(m.model)}</p>
+            <p class="text-[11px] text-oficina-muted">${m.status === 'VENDIDA' ? 'Vendida em ' + dt(m.saleDt) : 'Comprada em ' + dt(m.buyDt)}</p>
+          </div>
+          <span class="font-bold tabular-nums shrink-0 ${m.status === 'VENDIDA' ? 'text-emerald-400' : 'text-oficina-amber'}">
+            ${m.status === 'VENDIDA' ? brl(m.sale) : brl(costOf(m))}
+          </span>
+        </div>`).join('') : `<p class="py-4 text-center text-xs text-oficina-muted">Nenhuma moto registrada.</p>`;
+
+      const re = document.getElementById('recentExps');
+      const le = [...a.exps].sort((x, y) => (y.dt || '').localeCompare(x.dt || '')).slice(0, 3);
+      re.innerHTML = le.length ? le.map(e => `
+        <div class="py-2 flex items-center justify-between gap-2 text-sm">
+          <div class="min-w-0">
+            <p class="font-semibold text-oficina-ink truncate">${esc(e.desc)}</p>
+            <p class="text-[11px] text-oficina-muted">${dt(e.dt)} • ${esc(e.cat)}</p>
+          </div>
+          <span class="font-bold text-rose-400 tabular-nums shrink-0">-${brl(e.amt)}</span>
+        </div>`).join('') : `<p class="py-4 text-center text-xs text-oficina-muted">Nenhum gasto no período.</p>`;
+    }
+
+    function setCF(f) {
+      cf = f;
+      document.querySelectorAll('.cf').forEach(b => {
+        b.className = b.dataset.cf === f
+          ? 'cf px-3 py-1.5 rounded-xl text-xs font-bold bg-oficina-amber text-[#141210]'
+          : 'cf px-3 py-1.5 rounded-xl text-xs font-semibold bg-oficina-surface text-oficina-muted border border-oficina-border';
+      });
+      renderCompras();
+    }
+
+    function renderCompras() {
+      const q = (document.getElementById('cSearch').value || '').toLowerCase().trim();
+      const list = db.motos.filter(m => {
+        if (cf === 'EM_ESTOQUE' && m.status === 'VENDIDA') return false;
+        if (!q) return true;
+        return (m.model || '').toLowerCase().includes(q) || (m.plate || '').toLowerCase().includes(q);
+      });
+
+      const box = document.getElementById('comprasList');
+      box.innerHTML = list.length ? list.map(m => {
+        const c = costOf(m);
+        return `
+          <div class="bg-oficina-surface border border-oficina-border rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-sm text-oficina-ink">${esc(m.model)}</h3>
+                <p class="text-[11px] text-oficina-muted font-mono">${esc(m.plate || 'SEM PLACA')} • Compra ${dt(m.buyDt)}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${m.status === 'VENDIDA' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-oficina-amberSoft text-oficina-amber'}">
+                ${m.status === 'VENDIDA' ? 'Vendida' : 'Em estoque'}
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-center bg-oficina-bg/80 rounded-xl p-2 tabular-nums">
+              <div><span class="text-[10px] text-oficina-muted block">Custo Total</span><span class="text-xs font-bold text-oficina-amber">${brl(c)}</span></div>
+              <div><span class="text-[10px] text-oficina-muted block">Preço Pedido</span><span class="text-xs font-semibold text-oficina-ink">${brl(m.sale)}</span></div>
+            </div>
+            <div class="flex justify-end gap-1.5">
+              ${m.status !== 'VENDIDA' ? `<button onclick="openSaleModal(null, '${m.id}')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">Vender Moto</button>` : ''}
+              <button onclick="editCompra('${m.id}')" class="px-3 py-1 rounded-lg bg-oficina-surface2 border border-oficina-border text-oficina-ink text-xs font-semibold">Editar</button>
+              <button onclick="delM('${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950/70 text-rose-300 text-xs font-semibold">Excluir</button>
+            </div>
+          </div>`;
+      }).join('') : `<p class="text-center text-xs text-oficina-muted py-8">Nenhuma compra encontrada.</p>`;
+    }
+
+    function renderVendas(a) {
+      const comp = a || compute(per());
+      document.getElementById('vTotalTxt').textContent = brl(comp.rev);
+
+      const q = (document.getElementById('vSearch').value || '').toLowerCase().trim();
+      const p = per();
+      const list = db.motos.filter(m => {
+        if (m.status !== 'VENDIDA') return false;
+        if (!okPer(m.saleDt || m.buyDt, p)) return false;
+        if (!q) return true;
+        return (m.model || '').toLowerCase().includes(q)
+          || (m.plate || '').toLowerCase().includes(q)
+          || (m.buyer || '').toLowerCase().includes(q);
+      });
+
+      const box = document.getElementById('vendasList');
+      box.innerHTML = list.length ? list.map(m => {
+        const c = costOf(m);
+        const pr = profOf(m);
+        return `
+          <div class="bg-oficina-surface border border-oficina-border rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-sm text-oficina-ink">${esc(m.model)}</h3>
+                <p class="text-[11px] text-oficina-muted">Venda ${dt(m.saleDt || m.buyDt)}${m.buyer ? ' • ' + esc(m.buyer) : ''}</p>
+              </div>
+              <span class="text-sm font-extrabold text-emerald-400 tabular-nums">${brl(m.sale)}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-center bg-oficina-bg/80 rounded-xl p-2 tabular-nums">
+              <div><span class="text-[10px] text-oficina-muted block">Custo</span><span class="text-xs font-semibold text-oficina-amber">${brl(c)}</span></div>
+              <div><span class="text-[10px] text-oficina-muted block">Lucro</span><span class="text-xs font-bold ${pr >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${brl(pr)}</span></div>
+            </div>
+            <div class="flex justify-end gap-1.5">
+              <button onclick="openSaleModal(mById('${m.id}'))" class="px-3 py-1 rounded-lg bg-oficina-surface2 border border-oficina-border text-oficina-ink text-xs font-semibold">Editar Venda</button>
+              <button onclick="delM('${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950/70 text-rose-300 text-xs font-semibold">Excluir</button>
+            </div>
+          </div>`;
+      }).join('') : `<p class="text-center text-xs text-oficina-muted py-8">Nenhuma venda registrada no período.</p>`;
+    }
+
+    const mById = id => db.motos.find(x => x.id === id);
+
+    function openMotoModal(status = 'EM_ESTOQUE', existing = null) {
+      document.getElementById('mForm').reset();
+      document.getElementById('mTitle').textContent = existing ? 'Editar Compra' : 'Compra de Moto';
+      document.getElementById('mId').value = existing ? existing.id : '';
+      document.getElementById('mStatus').value = existing ? existing.status : status;
+      document.getElementById('mModel').value = existing ? existing.model : '';
+      document.getElementById('mPlate').value = existing ? (existing.plate || '') : '';
+      document.getElementById('mBuyDt').value = existing ? existing.buyDt : new Date().toISOString().slice(0, 10);
+      document.getElementById('mBuy').value = existing ? existing.buy : '';
+      document.getElementById('mRep').value = existing ? (existing.rep || 0) : 0;
+      document.getElementById('mDoc').value = existing ? (existing.doc || 0) : 0;
+      document.getElementById('mAskSale').value = existing ? (existing.sale || 0) : 0;
+      prevM();
+      document.getElementById('motoModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeMotoModal() { document.getElementById('motoModal').classList.add('hidden'); }
+    function editCompra(id) { const m = mById(id); if (m) openMotoModal(m.status, m); }
+
+    function prevM() {
+      const c = (Number(document.getElementById('mBuy').value) || 0) + (Number(document.getElementById('mRep').value) || 0) + (Number(document.getElementById('mDoc').value) || 0);
+      const s = Number(document.getElementById('mAskSale').value) || 0;
+      const p = s - c;
+      document.getElementById('mCostTxt').textContent = `Custo: ${brl(c)}`;
+      const pt = document.getElementById('mProfTxt');
+      pt.textContent = `Lucro Previsto: ${brl(p)}`;
+      pt.className = `font-semibold tabular-nums ${p >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+    }
+
+    function saveMoto(e) {
+      e.preventDefault();
+      const id = document.getElementById('mId').value || uid();
+      const prev = mById(id);
+      const obj = {
+        id,
+        model: document.getElementById('mModel').value.trim(),
+        plate: document.getElementById('mPlate').value.trim().toUpperCase(),
+        status: prev ? prev.status : 'EM_ESTOQUE',
+        buy: Number(document.getElementById('mBuy').value) || 0,
+        rep: Number(document.getElementById('mRep').value) || 0,
+        doc: Number(document.getElementById('mDoc').value) || 0,
+        sale: Number(document.getElementById('mAskSale').value) || 0,
+        buyDt: document.getElementById('mBuyDt').value,
+        saleDt: prev ? (prev.saleDt || '') : '',
+        buyer: prev ? (prev.buyer || '') : ''
+      };
+      if (prev) {
+        const idx = db.motos.findIndex(x => x.id === id);
+        db.motos[idx] = obj;
+      } else {
+        db.motos.unshift(obj);
+      }
+      saveDB();
+      closeMotoModal();
+      renderAll();
+    }
+
+    function openSaleModal(existingSale = null, prefillStockId = '') {
+      document.getElementById('sForm').reset();
+      const sel = document.getElementById('sStockSelect');
+      const inStock = db.motos.filter(m => m.status !== 'VENDIDA');
+      sel.innerHTML = `<option value="">-- Selecionar moto do estoque --</option>` +
+        inStock.map(m => `<option value="${m.id}">${esc(m.model)} (${brl(costOf(m))})</option>`).join('');
+
+      document.getElementById('sEditId').value = existingSale ? existingSale.id : '';
+      document.getElementById('sModel').value = existingSale ? existingSale.model : '';
+      document.getElementById('sCost').value = existingSale ? costOf(existingSale) : '';
+      document.getElementById('sSale').value = existingSale ? (existingSale.sale || '') : '';
+      document.getElementById('sDt').value = existingSale ? (existingSale.saleDt || new Date().toISOString().slice(0, 10)) : new Date().toISOString().slice(0, 10);
+      document.getElementById('sBuyer').value = existingSale ? (existingSale.buyer || '') : '';
+
+      if (prefillStockId) {
+        sel.value = prefillStockId;
+        onStockPick();
+      }
+      prevS();
+      document.getElementById('saleModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeSaleModal() { document.getElementById('saleModal').classList.add('hidden'); }
+
+    function onStockPick() {
+      const id = document.getElementById('sStockSelect').value;
+      const m = mById(id);
+      if (!m) return;
+      document.getElementById('sEditId').value = m.id;
+      document.getElementById('sModel').value = m.model;
+      document.getElementById('sCost').value = costOf(m);
+      if (Number(m.sale) > 0) document.getElementById('sSale').value = m.sale;
+      prevS();
+    }
+
+    function prevS() {
+      const c = Number(document.getElementById('sCost').value) || 0;
+      const s = Number(document.getElementById('sSale').value) || 0;
+      const p = s - c;
+      const mg = s > 0 ? ((p / s) * 100).toFixed(1) : '0.0';
+      const el = document.getElementById('sProfitTxt');
+      el.textContent = `${brl(p)} (${mg}%)`;
+      el.className = `font-bold ${p >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+    }
+
+    function saveSale(e) {
+      e.preventDefault();
+      const id = document.getElementById('sEditId').value || uid();
+      const prev = mById(id);
+      const costVal = Number(document.getElementById('sCost').value) || 0;
+      const saleVal = Number(document.getElementById('sSale').value) || 0;
+
+      const obj = {
+        id,
+        model: document.getElementById('sModel').value.trim(),
+        plate: prev ? (prev.plate || '') : '',
+        status: 'VENDIDA',
+        buy: prev ? (Number(prev.buy) || costVal) : costVal,
+        rep: prev ? (Number(prev.rep) || 0) : 0,
+        doc: prev ? (Number(prev.doc) || 0) : 0,
+        sale: saleVal,
+        buyDt: prev ? prev.buyDt : document.getElementById('sDt').value,
+        saleDt: document.getElementById('sDt').value,
+        buyer: document.getElementById('sBuyer').value.trim()
+      };
+
+      // Se digitou um custo diferente sem moto prévia, ajusta buy para bater com costVal
+      if (!prev) {
+        obj.buy = costVal;
+        db.motos.unshift(obj);
+      } else {
+        const idx = db.motos.findIndex(x => x.id === id);
+        db.motos[idx] = obj;
+      }
+
+      saveDB();
+      closeSaleModal();
+      renderAll();
+    }
+
+    function delM(id) {
+      db.motos = db.motos.filter(x => x.id !== id);
+      saveDB();
+      renderAll();
+    }
+
+    function renderExps() {
+      const p = per();
+      const cat = document.getElementById('eFilterCat').value;
+      const list = db.expenses
+        .filter(e => okPer(e.dt, p))
+        .filter(e => cat === 'ALL' || e.cat === cat)
+        .sort((a, b) => (b.dt || '').localeCompare(a.dt || ''));
+
+      const box = document.getElementById('expsList');
+      box.innerHTML = list.length ? list.map(e => `
+        <div class="bg-oficina-surface border border-oficina-border rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="font-semibold text-sm text-oficina-ink truncate">${esc(e.desc)}</p>
+            <p class="text-[11px] text-oficina-muted">${dt(e.dt)} • ${esc(e.cat)} (${e.type === 'FIXA' ? 'Fixa' : 'Var.'})</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 tabular-nums">
+            <span class="font-bold text-sm text-rose-400">-${brl(e.amt)}</span>
+            <button onclick="delE('${e.id}')" class="p-1.5 rounded-lg bg-rose-950/70 text-rose-300"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>`).join('') : `<p class="text-center text-xs text-oficina-muted py-8">Nenhum gasto encontrado.</p>`;
+      lucide.createIcons();
+    }
+
+    function openExpModal() {
+      document.getElementById('eForm').reset();
+      document.getElementById('eDt').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('expModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeExpModal() { document.getElementById('expModal').classList.add('hidden'); }
+
+    function saveExp(e) {
+      e.preventDefault();
+      db.expenses.unshift({
+        id: uid(),
+        desc: document.getElementById('eDesc').value.trim(),
+        amt: Number(document.getElementById('eAmt').value) || 0,
+        dt: document.getElementById('eDt').value,
+        cat: document.getElementById('eCat').value,
+        type: document.getElementById('eType').value
+      });
+      saveDB();
+      closeExpModal();
+      renderAll();
+    }
+    function delE(id) { db.expenses = db.expenses.filter(x => x.id !== id); saveDB(); renderAll(); }
+
+    function renderDre(a, p) {
+      const lines = [
+        ['(+) Receita de Vendas', a.rev, 'text-oficina-ink font-semibold'],
+        ['(-) Custo das Motos Vendidas (CMV)', -a.cmv, 'text-oficina-amber'],
+        ['(=) Lucro Bruto', a.gross, 'text-emerald-400 font-bold bg-oficina-surface2 px-3 py-2 rounded-xl'],
+        ['(-) Gastos Fixos', -a.expFix, 'text-rose-300'],
+        ['(-) Gastos Variáveis', -a.expVar, 'text-rose-300'],
+        ['(=) Lucro Líquido', a.net, `${a.net >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-extrabold text-base bg-oficina-surface2 border border-oficina-border px-3 py-2.5 rounded-xl`]
+      ];
+      document.getElementById('dreBody').innerHTML = lines.map(([l, v, c]) => `
+        <div class="flex justify-between items-center ${c}"><span>${l}</span><span class="tabular-nums">${brl(v)}</span></div>`).join('');
+
+      const kb = (new Blob([localStorage.getItem(KEY) || '']).size / 1024).toFixed(1);
+      document.getElementById('dbStat').textContent = `Período: ${p || 'Todos'} • ${db.motos.length} motos • ${db.expenses.length} gastos • ${kb} KB salvos.`;
+    }
+
+    function openCfg() {
+      document.getElementById('cfgName').value = db.cfg.name || 'RAIRON MOTOS';
+      document.getElementById('cfgInit').value = db.cfg.initCash || 0;
+      document.getElementById('cfgModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeCfg() { document.getElementById('cfgModal').classList.add('hidden'); }
+
+    function uploadLogo(ev) {
+      const f = ev.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = e => {
+        db.cfg.logoData = e.target.result;
+        saveDB();
+        applyBrand();
+      };
+      r.readAsDataURL(f);
+      ev.target.value = '';
+    }
+
+    function resetLogo() {
+      db.cfg.logoData = '';
+      saveDB();
+      applyBrand();
+    }
+
+    function saveCfg(e) {
+      e.preventDefault();
+      const enteredName = document.getElementById('cfgName').value.trim();
+      db.cfg.name = (enteredName && !/rairam/i.test(enteredName)) ? enteredName : 'RAIRON MOTOS';
+      db.cfg.initCash = Number(document.getElementById('cfgInit').value) || 0;
+      saveDB();
+      closeCfg();
+      renderAll();
+    }
+
+    function exportJson() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
+      a.download = `rairon-motos-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importJson(ev) {
+      const f = ev.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = e => {
+        try {
+          const d = JSON.parse(e.target.result);
+          if (!Array.isArray(d.motos)) return;
+          db = { ...baseDB(), ...d, cfg: { ...baseDB().cfg, ...(d.cfg || {}) } };
+          if (!db.cfg.name || /rairam/i.test(db.cfg.name)) db.cfg.name = 'RAIRON MOTOS';
+          saveDB();
+          renderAll();
+        } catch {}
+      };
+      r.readAsText(f);
+      ev.target.value = '';
+    }
+
+    function loadSample() {
+      const m = new Date().toISOString().slice(0, 7);
+      db = {
+        cfg: { name: 'RAIRON MOTOS', initCash: 8000, logoData: db.cfg.logoData || '', paidCycles: db.cfg.paidCycles || [] },
+        motos: [
+          { id: uid(), model: 'CG 160 Start 2022', plate: 'RRM-1A20', status: 'VENDIDA', buy: 11500, rep: 400, doc: 350, sale: 14600, buyDt: `${m}-03`, saleDt: `${m}-11`, buyer: 'Rafael' },
+          { id: uid(), model: 'Fazer 250 ABS 2021', plate: 'RRM-4C82', status: 'EM_ESTOQUE', buy: 14200, rep: 650, doc: 420, sale: 18200, buyDt: `${m}-14`, saleDt: '', buyer: '' }
+        ],
+        expenses: [
+          { id: uid(), desc: 'Aluguel do Ponto', amt: 1900, dt: `${m}-05`, cat: 'Aluguel & Contas', type: 'FIXA' },
+          { id: uid(), desc: 'Comissão Venda', amt: 550, dt: `${m}-11`, cat: 'Equipe & Comissão', type: 'VARIAVEL' }
+        ]
+      };
+      saveDB();
+      renderAll();
+    }
+
+    function clearAllData() {
+      const keep = { logoData: db.cfg.logoData, paidCycles: db.cfg.paidCycles, name: 'RAIRON MOTOS' };
+      db = baseDB();
+      db.cfg = { ...baseDB().cfg, ...keep };
+      saveDB();
+      renderAll();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('periodFilter').value = new Date().toISOString().slice(0, 7);
+      renderAll();
+    });
+  </script>
+</body>
+</html>
